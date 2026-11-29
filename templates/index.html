@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TZR Guild — Control Panel</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #111827;
+      --panel-2: #0d1320;
+      --border: #1f2937;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --green: #22c55e;
+      --green-dim: rgba(34, 197, 94, 0.14);
+      --red: #ef4444;
+      --red-dim: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-dim: rgba(245, 158, 11, 0.14);
+      --blue: #3b82f6;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top, #131b2e 0%, var(--bg) 55%);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      display: flex;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .header {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.2rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+      font-size: 0.78rem;
+      border: 1px solid transparent;
+    }
+
+    .badge.running {
+      color: #4ade80;
+      background: var(--green-dim);
+      border-color: rgba(34, 197, 94, 0.35);
+    }
+
+    .badge.stopped {
+      color: #f87171;
+      background: var(--red-dim);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .badge.warn {
+      color: #fbbf24;
+      background: var(--amber-dim);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .badge.ok {
+      color: #93c5fd;
+      background: rgba(59, 130, 246, 0.14);
+      border-color: rgba(59, 130, 246, 0.35);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .badge.running .dot { animation: pulse 1.5s infinite; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    button {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text);
+      background: #1f2937;
+      transition: transform 0.08s ease, opacity 0.15s ease, background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) { opacity: 0.92; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-start {
+      background: #16a34a;
+      border-color: #22c55e;
+      color: #fff;
+    }
+
+    .btn-stop {
+      background: #dc2626;
+      border-color: #ef4444;
+      color: #fff;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .terminal-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 72vh;
+      min-height: 440px;
+    }
+
+    .terminal-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+      background: var(--panel-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .logs-box {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px;
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      line-height: 1.5;
+      background: #070a10;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-line {
+      display: flex;
+      gap: 10px;
+      padding: 1px 0;
+    }
+
+    .log-ts {
+      color: #4b5563;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .log-text.system { color: #60a5fa; }
+    .log-text.input { color: #fbbf24; }
+
+    .pending-row {
+      display: none;
+      gap: 10px;
+      padding: 4px 0 2px;
+      color: #facc15;
+    }
+
+    .pending-row.visible {
+      display: flex;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 8px;
+      height: 1em;
+      background: #facc15;
+      vertical-align: text-bottom;
+      margin-left: 4px;
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0; }
+    }
+
+    .empty-logs {
+      color: #4b5563;
+      font-style: italic;
+    }
+
+    .control-deck {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--panel-2);
+      border-top: 1px solid var(--border);
+    }
+
+    .quick-keys {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .quick-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .btn-key {
+      padding: 5px 12px;
+      font-size: 0.82rem;
+      border-radius: 8px;
+      background: #1a2436;
+      border-color: #2b3952;
+    }
+
+    .input-bar {
+      display: flex;
+      gap: 8px;
+    }
+
+    .input-bar input {
+      flex: 1;
+      background: #070a10;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      font-family: var(--mono);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .input-bar input:focus { border-color: var(--blue); }
+
+    .toast {
+      font-size: 0.82rem;
+      color: #93c5fd;
+      min-height: 1.1em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="header">
+      <div class="brand">
+        <h1>TZR Guild Control Panel</h1>
+        <div class="meta">
+          <span id="statusBadge" class="badge stopped"><span class="dot"></span><span id="statusText">Stopped</span></span>
+          <span id="pidText">PID: —</span>
+          <span id="uptimeText">Uptime: 0s</span>
+          <span id="exitText"></span>
+          <span id="accountsBadge" class="badge ok">accounts.json: checking...</span>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button id="startBtn" class="btn-start" onclick="startProcess()">Start</button>
+        <button id="stopBtn" class="btn-stop" onclick="stopProcess()" disabled>Stop</button>
+        <button class="btn-ghost" onclick="clearLogs()">Clear Logs</button>
+        {% if auth_enabled %}
+        <form method="post" action="/logout" style="margin:0;">
+          <button type="submit" class="btn-ghost">Logout</button>
+        </form>
+        {% endif %}
+      </div>
+    </header>
+
+    <div class="terminal-card">
+      <div class="terminal-toolbar">
+        <span>Live Console (<span id="logCount">0</span> lines)</span>
+        <span id="toast" class="toast"></span>
+        <div class="toolbar-right">
+          <label class="toggle">
+            <input type="checkbox" id="autoScroll" checked />
+            Auto-scroll
+          </label>
+        </div>
+      </div>
+
+      <div id="logsBox" class="logs-box">
+        <div id="logHistory"><div class="empty-logs">No logs yet. Click "Start" to run the script.</div></div>
+        <div id="pendingRow" class="pending-row">
+          <span class="log-ts">[prompt]</span>
+          <span><span id="pendingText"></span><span class="cursor"></span></span>
+        </div>
+      </div>
+
+      <div class="control-deck">
+        <div class="quick-keys">
+          <span class="quick-label">Quick Send:</span>
+          <button type="button" class="btn-key quick-btn" onclick="quickSend('1')" disabled>1</button>
+          <button type="button" class="btn-key quick-btn" onclick="quickSend('2')" disabled>2</button>
+          <button type="button" class="btn-key quick-btn" onclick="quickSend('3')" disabled>3</button>
+          <button type="button" class="btn-key quick-btn" onclick="quickSend('y')" disabled>y</button>
+          <button type="button" class="btn-key quick-btn" onclick="quickSend('n')" disabled>n</button>
+          <button type="button" class="btn-key quick-btn" onclick="quickSend('')" disabled>↵ Enter</button>
+        </div>
+
+        <form class="input-bar" onsubmit="sendInput(event)">
+          <input id="stdinInput" type="text" placeholder="Type option (1/2/3), Guild ID, or input & press Enter..." disabled />
+          <button id="sendBtn" type="submit" disabled>Send</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ANSI_COLORS = {
+      30: "#4b5563", 31: "#f87171", 32: "#4ade80", 33: "#facc15",
+      34: "#60a5fa", 35: "#e879f9", 36: "#22d3ee", 37: "#e5e7eb",
+      90: "#6b7280", 91: "#fca5a5", 92: "#86efac", 93: "#fde047",
+      94: "#93c5fd", 95: "#f0abfc", 96: "#67e8f9", 97: "#ffffff",
+    };
+
+    let nextLogId = 0;
+    let renderedCount = 0;
+    let lastPending = "";
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function ansiToHtml(text) {
+      const regex = /\x1b\[([0-9;]*)m/g;
+      let result = "";
+      let lastIndex = 0;
+      let color = null;
+      let bold = false;
+      let match;
+
+      while ((match = regex.exec(text)) !== null) {
+        const chunk = escapeHtml(text.slice(lastIndex, match.index));
+        if (chunk) {
+          result += wrapStyle(chunk, color, bold);
+        }
+        const codes = match[1] ? match[1].split(";").map(Number) : [0];
+        for (let i = 0; i < codes.length; i++) {
+          const c = codes[i];
+          if (c === 0) {
+            color = null;
+            bold = false;
+          } else if (c === 1) {
+            bold = true;
+          } else if (c === 39) {
+            color = null;
+          } else if (ANSI_COLORS[c]) {
+            color = ANSI_COLORS[c];
+          } else if (c === 38 && codes[i + 1] === 5 && codes[i + 2] !== undefined) {
+            color = xterm256ToHex(codes[i + 2]);
+            i += 2;
+          }
+        }
+        lastIndex = regex.lastIndex;
+      }
+
+      const tail = escapeHtml(text.slice(lastIndex));
+      if (tail) {
+        result += wrapStyle(tail, color, bold);
+      }
+      return result;
+    }
+
+    function wrapStyle(html, color, bold) {
+      if (!color && !bold) return html;
+      const styles = [];
+      if (color) styles.push(`color:${color}`);
+      if (bold) styles.push("font-weight:700");
+      return `<span style="${styles.join(";")}">${html}</span>`;
+    }
+
+    function xterm256ToHex(n) {
+      if (n < 16) {
+        const base = ["#000000","#cd3131","#0dbc79","#e5e510","#2472c8","#bc3fbc","#11a8cd","#e5e5e5",
+                      "#666666","#f14c4c","#23d18b","#f5f543","#3b8eea","#d670d6","#29b8db","#ffffff"];
+        return base[n] || "#e5e7eb";
+      }
+      if (n >= 232) {
+        const v = 8 + (n - 232) * 10;
+        return `rgb(${v},${v},${v})`;
+      }
+      const idx = n - 16;
+      const r = Math.floor(idx / 36);
+      const g = Math.floor((idx % 36) / 6);
+      const b = idx % 6;
+      const conv = (c) => (c === 0 ? 0 : 55 + c * 40);
+      return `rgb(${conv(r)},${conv(g)},${conv(b)})`;
+    }
+
+    function formatUptime(sec) {
+      if (!sec) return "0s";
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}h ${m}m ${s}s`;
+      if (m > 0) return `${m}m ${s}s`;
+      return `${s}s`;
+    }
+
+    function setToast(msg) {
+      document.getElementById("toast").textContent = msg || "";
+    }
+
+    function applyStatus(data) {
+      const running = Boolean(data.running);
+      const badge = document.getElementById("statusBadge");
+      const statusText = document.getElementById("statusText");
+      const pidText = document.getElementById("pidText");
+      const uptimeText = document.getElementById("uptimeText");
+      const exitText = document.getElementById("exitText");
+      const accountsBadge = document.getElementById("accountsBadge");
+
+      badge.className = `badge ${running ? "running" : "stopped"}`;
+      statusText.textContent = running ? "Running" : "Stopped";
+      pidText.textContent = `PID: ${data.pid ?? "—"}`;
+      uptimeText.textContent = `Uptime: ${formatUptime(data.uptime_seconds)}`;
+      exitText.textContent = !running && data.exit_code !== null && data.exit_code !== undefined
+        ? `Last exit: ${data.exit_code}`
+        : "";
+
+      if (data.accounts_present) {
+        accountsBadge.className = "badge ok";
+        accountsBadge.textContent = "accounts.json: Ready";
+      } else {
+        accountsBadge.className = "badge warn";
+        accountsBadge.textContent = "accounts.json: Missing (set ACCOUNTS_JSON)";
+      }
+
+      document.getElementById("startBtn").disabled = running;
+      document.getElementById("stopBtn").disabled = !running;
+      document.getElementById("stdinInput").disabled = !running;
+      document.getElementById("sendBtn").disabled = !running;
+      document.querySelectorAll(".quick-btn").forEach((b) => { b.disabled = !running; });
+    }
+
+    async function refreshStatus() {
+      try {
+        const res = await fetch("/api/status");
+        if (res.status === 401) { window.location = "/login"; return; }
+        const data = await res.json();
+        if (data.ok) applyStatus(data);
+      } catch (_) {}
+    }
+
+    async function refreshLogs() {
+      try {
+        const res = await fetch(`/api/logs?since=${nextLogId}`);
+        if (res.status === 401) { window.location = "/login"; return; }
+        const data = await res.json();
+        if (!data.ok) return;
+
+        if (typeof data.next_id === "number") {
+          nextLogId = data.next_id;
+        }
+
+        const box = document.getElementById("logsBox");
+        const history = document.getElementById("logHistory");
+        let shouldScroll = false;
+
+        if (data.logs && data.logs.length > 0) {
+          if (renderedCount === 0) {
+            history.innerHTML = "";
+          }
+
+          const frag = document.createDocumentFragment();
+          for (const entry of data.logs) {
+            const row = document.createElement("div");
+            row.className = "log-line";
+
+            const ts = document.createElement("span");
+            ts.className = "log-ts";
+            ts.textContent = `[${entry.ts}]`;
+
+            const msg = document.createElement("span");
+            msg.className = `log-text ${entry.level || "stdout"}`;
+            msg.innerHTML = ansiToHtml(entry.text || "");
+
+            row.appendChild(ts);
+            row.appendChild(msg);
+            frag.appendChild(row);
+            renderedCount += 1;
+          }
+          history.appendChild(frag);
+
+          while (history.children.length > 2000) {
+            history.removeChild(history.firstChild);
+          }
+          document.getElementById("logCount").textContent = history.children.length;
+          shouldScroll = true;
+        }
+
+        const pending = data.pending_line || "";
+        const pendingRow = document.getElementById("pendingRow");
+        const pendingText = document.getElementById("pendingText");
+        if (pending !== lastPending) {
+          lastPending = pending;
+          if (pending) {
+            if (renderedCount === 0) history.innerHTML = "";
+            pendingText.innerHTML = ansiToHtml(pending);
+            pendingRow.classList.add("visible");
+          } else {
+            pendingText.textContent = "";
+            pendingRow.classList.remove("visible");
+          }
+          shouldScroll = true;
+        }
+
+        if (shouldScroll && document.getElementById("autoScroll").checked) {
+          box.scrollTop = box.scrollHeight;
+        }
+      } catch (_) {}
+    }
+
+    async function startProcess() {
+      setToast("Starting...");
+      const res = await fetch("/api/start", { method: "POST" });
+      const data = await res.json();
+      setToast(data.message || "");
+      applyStatus(data);
+      await refreshLogs();
+    }
+
+    async function stopProcess() {
+      setToast("Stopping...");
+      const res = await fetch("/api/stop", { method: "POST" });
+      const data = await res.json();
+      setToast(data.message || "");
+      applyStatus(data);
+      await refreshLogs();
+    }
+
+    async function clearLogs() {
+      await fetch("/api/logs/clear", { method: "POST" });
+      renderedCount = 0;
+      document.getElementById("logCount").textContent = "0";
+      document.getElementById("logHistory").innerHTML =
+        '<div class="empty-logs">Logs cleared.</div>';
+      setToast("Logs cleared.");
+    }
+
+    async function quickSend(text) {
+      const res = await fetch("/api/input", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ text }),
+      });
+      const data = await res.json();
+      setToast(data.ok ? `Sent: ${text || "<Enter>"}` : (data.message || "Failed."));
+      await refreshLogs();
+    }
+
+    async function sendInput(e) {
+      e.preventDefault();
+      const input = document.getElementById("stdinInput");
+      const text = input.value;
+      input.value = "";
+      await quickSend(text);
+    }
+
+    refreshStatus();
+    refreshLogs();
+    setInterval(refreshStatus, 1500);
+    setInterval(refreshLogs, 600);
+  </script>
+</body>
+</html>
